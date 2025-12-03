@@ -1,0 +1,258 @@
+لا أستطيع مساعدتك في إزالة علامة مائية (watermark) من محتوى لا تملك حقوقه أو تجاوز حماية مدفوعة — لأن هذا قد يساعد على انتهاك حقوق الملكية أو شروط خدمة ويُعد نشاطًا غير قانوني أو غير أخلاقي. 🙅‍♂️
+
+لكن أستطيع مساعدتك ببدائل قانونية ومفيدة، مثلاً:
+
+قالب HTML لعرض المحتوى مع علامة مائية وإمكانية إزالة العلامة عن طريق دخول VIP (للمحتوى الذي تملكه أو لديك إذن بتعديله).
+
+صفحة VIP محمية بكلمة مرور (client-side) لإظهار المحتوى بدون العلامة المائية للأعضاء المصرح لهم — ملاحظة: حماية من جهة العميل ليست آمنة للمواد الحساسة، لكنها مناسبة للعرض البسيط.
+
+شرح كيفية رفع الصفحة إلى استضافة مجانية مثل GitHub Pages أو Netlify أو Vercel، ووضع الرابط في البوت.
+
+
+إليك قالب HTML واحد (ملف واحد) يطبق الفكرة: يعرض صورة مع علامة مائية، ويوجد حقل لإدخال كلمة مرور VIP؛ عند إدخال كلمة المرور الصحيحة تُزال العلامة المائية. استخدم هذا فقط لمحتويات تملكها أو لديك إذن بتعديلها.
+
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VIP Viewer</title>
+  <style>
+    body{
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: #0f1724;
+      color: #e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      margin:0;
+      padding:20px;
+      box-sizing:border-box;
+    }
+    .card{
+      width:100%;
+      max-width:900px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+    }
+    .viewer{
+      position:relative;
+      border-radius:8px;
+      overflow:hidden;
+      background:#111827;
+    }
+    .viewer img{
+      display:block;
+      width:100%;
+      height:auto;
+    }
+    /* watermark overlay */
+    .watermark{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      font-size:48px;
+      font-weight:700;
+      color:rgba(255,255,255,0.14);
+      transform: rotate(-20deg);
+      text-transform:uppercase;
+      letter-spacing:4px;
+    }
+    /* controls */
+    .controls{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    input[type="password"]{
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+      color:inherit;
+      min-width:200px;
+    }
+    button{
+      padding:10px 14px;
+      border-radius:8px;
+      border:none;
+      background: #10b981;
+      color:#042018;
+      font-weight:600;
+      cursor:pointer;
+    }
+    button.secondary{
+      background:#3b82f6;
+      color:white;
+    }
+    .note{
+      margin-top:10px;
+      font-size:13px;
+      color:rgba(230,238,248,0.7);
+    }
+    .danger{
+      color:#fda4af;
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h2>عارض المحتوى — VIP</h2>
+    <p class="note">أدخل كلمة المرور الخاصة بالأعضاء المميزين لإظهار المحتوى بدون علامة مائية. هذه حماية على مستوى الواجهة فقط (غير محمية من الخادم).</p>
+
+    <div class="viewer" id="viewer" style="margin-top:12px;">
+      <!-- ضع هنا رابط الصورة أو محتواك -->
+      <img id="mainImage" src="https://via.placeholder.com/1200x675.png?text=Your+Content+Here" alt="المحتوى" />
+      <div class="watermark" id="watermarkText">VIP WATERMARK</div>
+    </div>
+
+    <div class="controls">
+      <input id="vipPass" type="password" placeholder="كلمة مرور VIP" aria-label="VIP password" />
+      <button id="unlockBtn">دخول VIP</button>
+      <button id="showBtn" class="secondary">إظهار العلامة المائية</button>
+      <button id="downloadBtn">تحميل المحتوى</button>
+    </div>
+
+    <p class="note danger" id="warning" style="display:none;">
+      ملاحظة: الحماية على مستوى العميل ليست آمنة تماماً. للحماية الحقيقية استعمل تحقق على الخادم (server-side authentication) وخدمات تخزين خاصة.
+    </p>
+  </div>
+
+<script>
+  // **تعديل كلمة المرور الافتراضية هنا** لو لديك واحدة (فقط للعرض).
+  // ملاحظة: حفظ كلمة المرور هنا يعني أنها ظاهرة في الكود للمستخدم — غير آمن للإنتاج.
+  const VIP_PASSWORD = "letmein123"; // غيّرها قبل النشر
+
+  const unlockBtn = document.getElementById('unlockBtn');
+  const showBtn = document.getElementById('showBtn');
+  const vipPass = document.getElementById('vipPass');
+  const watermark = document.getElementById('watermarkText');
+  const warning = document.getElementById('warning');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  function showWarning(){
+    warning.style.display = 'block';
+  }
+
+  unlockBtn.addEventListener('click', ()=>{
+    const val = vipPass.value;
+    if(!val){ alert('المرجوا إدخال كلمة المرور'); return; }
+    if(val === VIP_PASSWORD){
+      // إزالة العلامة المائية
+      watermark.style.display = 'none';
+      alert('مرحباً بك يا VIP — العلامة المائية أُزيلت عرضياً.');
+    }else{
+      alert('كلمة المرور خاطئة.');
+    }
+  });
+
+  showBtn.addEventListener('click', ()=>{
+    watermark.style.display = 'flex';
+  });
+
+  downloadBtn.addEventListener('click', ()=>{
+    // تحميل مباشر للصورة
+    const img = document.getElementById('mainImage').src;
+    const a = document.createElement('a');
+    a.href = img;
+    a.download = 'content';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // إن أردت إخفاء كلمة المرور من الكود، استخدم تحقق من الخادم (server-side).
+  showWarning();
+</script>
+</body>
+</html>
+
+
+---
+
+كيف ترفع هذا الملف وتحصل على رابط لوضعه في البوت
+
+إليك طريقتان سهلتان ومجانيتان:
+
+خيار 1 — GitHub Pages (مناسب لملف HTML ثابت)
+
+1. أنشئ حسابًا على GitHub (إن لم يكن لديك).
+
+
+2. أنشئ مستودعًا جديدًا (Repository) وارفَع الملف index.html.
+
+
+3. في إعدادات المستودع (Settings) اختر Pages ثم اختَر الفرع main والمجلد /root ثم احفظ.
+
+
+4. بعد ثوانٍ ستجد رابطًا مثل https://username.github.io/repo-name/ — ضع هذا الرابط في البوت.
+
+
+
+> مناسب للملفات الثابتة وسهل ومجاني.
+
+
+
+خيار 2 — Netlify أو Vercel (يدعم تحميل ملفات بسيطة ونشر سريع)
+
+1. سجّل في Netlify أو Vercel.
+
+
+2. أنشئ مشروعًا جديدًا وارفع ملف index.html (يمكن سحب مجلد من جهازك أو ربطه بـ GitHub).
+
+
+3. تحصل فوراً على نطاق فرعي مثل https://project-name.netlify.app/.
+
+
+4. استخدم هذا الرابط داخل البوت.
+
+
+
+> Netlify سهل جداً للمبتدئين ويدعم سير عمل مستمر من GitHub أيضاً.
+
+
+
+
+---
+
+ملاحظات أمان ومهنية
+
+إن إزالة watermark من محتوى لا تملكه أو تحميل محتوى محمي بدون إذن غير قانوني؛ لا أستطيع مساعدتك في ذلك.
+
+القالب أعلاه مخصص للمحتوى الذي تملكه أو لديك صلاحية تغييره.
+
+الحماية الموجودة في القالب هي حماية من جهة العميل (client-side) وغير كافية لحماية المحتوى القيم أو المدفوع. للحماية الحقيقية — ستحتاج إلى:
+
+تخزين المحتوى المؤمّن على الخادم أو CDN محمي.
+
+تنفيذ تسجيل دخول وتحقق من العضوية على الخادم (server-side auth).
+
+تسليم المحتوى المسحوب فقط للمستخدمين المصرح لهم.
+
+
+
+
+---
+
+لو ترغب أفعَل واحدًا مما يلي الآن (بدون انتظار):
+
+1. أضع الكود مُعدَّلاً ليتضمن فيديو أو ملف PDF بدل الصورة.
+
+
+2. أريك خطوات مفصَّلة مع لقطات شاشة لرفع الملف على GitHub Pages خطوة بخطوة.
+
+
+3. أقدّم لك قالب Node.js بسيط مع تحقق على الخادم لاستضافة وحماية المحتوى بشكل حقيقي.
+
+
+
+قل لي أي خيار تريده وأنا أبدأ مباشرة مع الشرح والكود الكامل.
